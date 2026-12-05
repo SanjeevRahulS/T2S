@@ -22,12 +22,16 @@ load_dotenv(dotenv_path=ENV_PATH, override=False)
 DEFAULT_CORS_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
 DEFAULT_MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 DEFAULT_HF_TIMEOUT_SECONDS = 300
+DEFAULT_HOST = "0.0.0.0"
+DEFAULT_PORT = 8000
 
 
 @dataclass(frozen=True)
 class Settings:
     """Runtime settings resolved from ``.env`` and environment variables."""
 
+    host: str
+    port: int
     provider: str
     fal_key: str
     fal_model: str
@@ -38,6 +42,7 @@ class Settings:
     hf_api_name: str
     hf_timeout_seconds: int
     cors_origins: list[str]
+    cors_origin_regex: str | None
     storage_dir: Path
     max_upload_bytes: int
 
@@ -45,7 +50,7 @@ class Settings:
 def _parse_cors_origins(raw: str | None) -> list[str]:
     if not raw or not raw.strip():
         return list(DEFAULT_CORS_ORIGINS)
-    origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+    origins = [item.strip().rstrip("/") or item.strip() for item in raw.split(",") if item.strip()]
     return origins or list(DEFAULT_CORS_ORIGINS)
 
 
@@ -75,6 +80,8 @@ def get_settings() -> Settings:
         load_dotenv(dotenv_path=ENV_PATH, override=False)
 
     return Settings(
+        host=os.getenv("HOST", DEFAULT_HOST).strip() or DEFAULT_HOST,
+        port=_parse_positive_int(os.getenv("PORT"), DEFAULT_PORT),
         provider=os.getenv("PROVIDER", "fal_trellis").strip().lower(),
         fal_key=os.getenv("FAL_KEY", "").strip(),
         fal_model=os.getenv("FAL_MODEL", "fal-ai/trellis").strip(),
@@ -88,6 +95,7 @@ def get_settings() -> Settings:
             DEFAULT_HF_TIMEOUT_SECONDS,
         ),
         cors_origins=_parse_cors_origins(os.getenv("CORS_ORIGINS")),
+        cors_origin_regex=os.getenv("CORS_ORIGIN_REGEX", "").strip() or None,
         storage_dir=_resolve_storage_dir(os.getenv("STORAGE_DIR")),
         max_upload_bytes=_parse_positive_int(
             os.getenv("MAX_UPLOAD_BYTES"),

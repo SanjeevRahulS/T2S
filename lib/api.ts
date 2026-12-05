@@ -9,7 +9,7 @@
  *   GET  /model/{id}/stl  -> binary STL (converted by backend via trimesh)
  */
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/+$/, '')
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || 'http://127.0.0.1:8000').replace(/\/+$/, '')
 
 // Kept only for the static marketing hero preview on `/`, never used in the Studio generation flow.
 export const PLACEHOLDER_MODEL_URL = '/models/placeholder.glb'

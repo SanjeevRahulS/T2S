@@ -45,7 +45,8 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
-    allow_credentials=True,
+    allow_origin_regex=settings.cors_origin_regex,
+    allow_credentials="*" not in settings.cors_origins,
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["Content-Length", "Content-Disposition"],
@@ -308,3 +309,9 @@ def api_v1_job_status(job_id: str) -> FrontendJobResponse:
         created_at=job.created_at,
         completed_at=job.completed_at,
     )
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host=settings.host, port=settings.port)
