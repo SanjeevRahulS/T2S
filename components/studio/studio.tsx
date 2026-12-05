@@ -186,9 +186,8 @@ export function Studio() {
             {backend.status === 'offline' && (
               <div role="alert" className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3">
                 <p className="text-sm leading-relaxed text-destructive">
-                  Backend is offline. Start FastAPI at{' '}
-                  <code className="font-mono text-foreground">{API_BASE_URL}</code> (checked via{' '}
-                  <code className="font-mono text-foreground">/health</code>).
+                  Backend is offline. Make sure FastAPI is running and{' '}
+                  <code className="font-mono text-foreground">{`${API_BASE_URL}/health`}</code> is reachable.
                 </p>
                 <Button variant="outline" size="sm" className="self-start" onClick={() => backend.recheck()}>
                   <RotateCw data-icon="inline-start" aria-hidden="true" />

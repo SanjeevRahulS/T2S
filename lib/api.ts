@@ -1,7 +1,7 @@
 /**
  * Client for the Transform2Shape FastAPI backend.
  *
- * Contract:
+ * Contract (mounted at both `/` and `/api` on the FastAPI backend):
  *   GET  /health          -> { status: "ok", version?: string, provider?: string, model?: string }
  *   POST /generate        -> multipart/form-data with field "image" -> { id, job_id, status }
  *   GET  /status/{id}     -> { id, status: "pending" | "processing" | "done" | "failed", error?, glb_url?, stl_url? }
@@ -9,7 +9,24 @@
  *   GET  /model/{id}/stl  -> binary STL (converted by backend via trimesh)
  */
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || 'http://127.0.0.1:8000').replace(/\/+$/, '')
+function normalizeBaseUrl(raw?: string | null): string {
+  return (raw ?? '').trim().replace(/\/+$/, '')
+}
+
+// Default to same-origin `/api` in the browser so Vercel Services rewrites
+// (`/api/(.*)` -> `backend`) and the Next.js `/api/[...path]` proxy (`BACKEND_URL`)
+// work automatically without CORS or hardcoded localhost ports.
+export const API_BASE_URL = normalizeBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL) || '/api'
+
+export function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') {
+    const internalUrl = normalizeBaseUrl(process.env.BACKEND_URL)
+    if (internalUrl) return internalUrl
+    const externalUrl = normalizeBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL)
+    return externalUrl || 'http://127.0.0.1:8000'
+  }
+  return API_BASE_URL
+}
 
 // Kept only for the static marketing hero preview on `/`, never used in the Studio generation flow.
 export const PLACEHOLDER_MODEL_URL = '/models/placeholder.glb'
@@ -67,12 +84,13 @@ export async function readApiErrorDetail(response: Response): Promise<string> {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const base = getApiBaseUrl()
   let response: Response
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, init)
+    response = await fetch(`${base}${path}`, init)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(`Could not reach the backend at ${API_BASE_URL}.`, 0)
+    throw new ApiError(`Could not reach the backend at ${base}.`, 0)
   }
 
   if (!response.ok) {
@@ -98,13 +116,20 @@ export function getJobStatus(jobId: string) {
 }
 
 export function getModelGlbUrl(jobId: string) {
-  return `${API_BASE_URL}/model/${encodeURIComponent(jobId)}`
+  return `${getApiBaseUrl()}/model/${encodeURIComponent(jobId)}`
 }
 
 export function getModelStlUrl(jobId: string) {
-  return `${API_BASE_URL}/model/${encodeURIComponent(jobId)}/stl`
+  return `${getApiBaseUrl()}/model/${encodeURIComponent(jobId)}/stl`
 }
 
 export function resolveModelUrl(modelUrl: string) {
-  return new URL(modelUrl, `${API_BASE_URL}/`).toString()
+  if (/^https?:\/\//i.test(modelUrl)) return modelUrl
+  const base = getApiBaseUrl()
+  const path = modelUrl.startsWith('/') ? modelUrl : `/${modelUrl}`
+  if (!base) return path
+  if (path === base || path.startsWith(`${base}/`)) {
+    return path
+  }
+  return `${base}${path}`
 }

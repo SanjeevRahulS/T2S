@@ -18,7 +18,7 @@ import io
 from pathlib import Path
 from typing import Literal
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
@@ -204,7 +204,10 @@ def _require_done_job(job_id: str) -> JobRecord:
     return job
 
 
-@app.get("/health", response_model=HealthResponse, tags=["System"])
+api_router = APIRouter()
+
+
+@api_router.get("/health", response_model=HealthResponse, tags=["System"])
 def health() -> HealthResponse:
     return HealthResponse(
         status="ok",
@@ -214,7 +217,7 @@ def health() -> HealthResponse:
     )
 
 
-@app.post("/generate", response_model=GenerateResponse, status_code=202, tags=["Generation"])
+@api_router.post("/generate", response_model=GenerateResponse, status_code=202, tags=["Generation"])
 async def generate(
     background_tasks: BackgroundTasks,
     image: UploadFile = File(..., description="PNG or JPG object image (max 10 MB)"),
@@ -226,12 +229,13 @@ async def generate(
     return GenerateResponse(id=record.id, job_id=record.id, status=record.status)
 
 
-@app.get("/status/{id}", response_model=StatusResponse, tags=["Generation"])
-def status(id: str) -> StatusResponse:
+@api_router.get("/status/{id}", response_model=StatusResponse, tags=["Generation"])
+def status(id: str, request: Request) -> StatusResponse:
     job = job_store.get_job(id)
     if job is None:
         raise HTTPException(status_code=404, detail=f"Generation ID '{id}' not found.")
 
+    prefix = "/api" if request.url.path.startswith("/api/") else ""
     return StatusResponse(
         id=job.id,
         status=job.status,
@@ -241,12 +245,12 @@ def status(id: str) -> StatusResponse:
         provider=job.provider,
         created_at=job.created_at,
         completed_at=job.completed_at,
-        glb_url=f"/model/{job.id}" if job.status == "done" else None,
-        stl_url=f"/model/{job.id}/stl" if job.status == "done" else None,
+        glb_url=f"{prefix}/model/{job.id}" if job.status == "done" else None,
+        stl_url=f"{prefix}/model/{job.id}/stl" if job.status == "done" else None,
     )
 
 
-@app.get("/model/{id}", tags=["Models"])
+@api_router.get("/model/{id}", tags=["Models"])
 def download_glb(id: str) -> FileResponse:
     job = _require_done_job(id)
     assert job.glb_path is not None
@@ -257,7 +261,7 @@ def download_glb(id: str) -> FileResponse:
     )
 
 
-@app.get("/model/{id}/stl", tags=["Models"])
+@api_router.get("/model/{id}/stl", tags=["Models"])
 def download_stl(id: str) -> FileResponse:
     _require_done_job(id)
     try:
@@ -270,6 +274,12 @@ def download_stl(id: str) -> FileResponse:
         media_type="model/stl",
         filename=f"{id}.stl",
     )
+
+
+# Expose endpoints both at root (internal service bindings / local uvicorn)
+# and under /api (Vercel Services rewrite: /api/(.*) -> backend).
+app.include_router(api_router)
+app.include_router(api_router, prefix="/api")
 
 
 # ---------------------------------------------------------------------------

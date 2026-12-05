@@ -1,6 +1,24 @@
 # Deploying Transform2Shape
 
-The Vercel frontend shows **"Backend offline"** when `NEXT_PUBLIC_API_BASE_URL` is unset, because it falls back to `http://127.0.0.1:8000` (your local machine). To connect Vercel to your FastAPI backend, expose the backend over HTTPS using either a **tunnel** or a **hosted backend**, set `CORS_ORIGINS`, and set `NEXT_PUBLIC_API_BASE_URL` on Vercel.
+## 0. Vercel Services (Recommended — Single Project)
+
+[`vercel.json`](./vercel.json) configures Transform2Shape as a multi-service Vercel project:
+- **`app`** (`root: "."`, `framework: "nextjs"`): Next.js frontend with a `BACKEND_URL` service binding to `backend`.
+- **`backend`** (`root: "backend"`, `framework: "fastapi"`, `entrypoint: "main:app"`): FastAPI backend mounted at both `/` and `/api`.
+- **Rewrites:** `/api/(.*)` routes directly to `backend`; `/(.*)` routes to `app`. An internal proxy at [`app/api/[...path]/route.ts`](./app/api/%5B...path%5D/route.ts) also forwards `/api/*` via `process.env.BACKEND_URL` if `backend` is kept internal.
+
+Test both services together locally with:
+```powershell
+vercel dev
+```
+
+Leave `NEXT_PUBLIC_API_BASE_URL` **unset** in Vercel Services mode so browser requests stay same-origin under `/api`. Only set `PROVIDER` and your provider tokens (`HF_SPACE_ID`, `HF_TOKEN`, `HF_SPACE_ID_BACKUP`, `HF_TOKEN_BACKUP`, or `FAL_KEY`) in **Vercel → Project Settings → Environment Variables**.
+
+---
+
+## Standalone Frontend + External Backend (Tunnel or Separate Host)
+
+If you deploy the frontend standalone (without `vercel.json` Services) pointing at an external backend URL, set `NEXT_PUBLIC_API_BASE_URL` on Vercel and `CORS_ORIGINS` on your backend host.
 
 ---
 

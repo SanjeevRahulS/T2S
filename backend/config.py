@@ -8,6 +8,7 @@ service share the exact same configuration logic.
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -55,11 +56,23 @@ def _parse_cors_origins(raw: str | None) -> list[str]:
 
 
 def _resolve_storage_dir(raw: str | None) -> Path:
+    if (not raw or not raw.strip()) and os.getenv("VERCEL"):
+        target = Path(tempfile.gettempdir()) / "transform2shape"
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+
     target = Path(raw.strip()) if raw and raw.strip() else Path("storage")
     if not target.is_absolute():
         target = BACKEND_DIR / target
-    target.mkdir(parents=True, exist_ok=True)
-    return target
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        return target
+    except OSError:
+        if os.getenv("VERCEL"):
+            fallback = Path(tempfile.gettempdir()) / "transform2shape"
+            fallback.mkdir(parents=True, exist_ok=True)
+            return fallback
+        raise
 
 
 def _parse_positive_int(raw: str | None, default: int) -> int:
