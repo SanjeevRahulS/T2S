@@ -34,8 +34,6 @@ class Settings:
     host: str
     port: int
     provider: str
-    fal_key: str
-    fal_model: str
     hf_space_id: str
     hf_token: str
     hf_space_id_backup: str
@@ -95,9 +93,7 @@ def get_settings() -> Settings:
     return Settings(
         host=os.getenv("HOST", DEFAULT_HOST).strip() or DEFAULT_HOST,
         port=_parse_positive_int(os.getenv("PORT"), DEFAULT_PORT),
-        provider=os.getenv("PROVIDER", "fal_trellis").strip().lower(),
-        fal_key=os.getenv("FAL_KEY", "").strip(),
-        fal_model=os.getenv("FAL_MODEL", "fal-ai/trellis").strip(),
+        provider=os.getenv("PROVIDER", "hf_space").strip().lower() or "hf_space",
         hf_space_id=os.getenv("HF_SPACE_ID", "").strip(),
         hf_token=os.getenv("HF_TOKEN", "").strip(),
         hf_space_id_backup=os.getenv("HF_SPACE_ID_BACKUP", "").strip(),

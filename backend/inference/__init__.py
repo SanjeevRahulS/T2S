@@ -12,12 +12,10 @@ from typing import Callable
 
 from config import get_settings
 from inference.base import ProviderAdapter, ProviderConfigError, ProviderError
-from inference.fal_trellis import FalTrellisAdapter
 from inference.hf_space import HfSpaceAdapter
 
 # Register one adapter factory per provider here to swap backends via .env.
 PROVIDERS: dict[str, Callable[[], ProviderAdapter]] = {
-    "fal_trellis": FalTrellisAdapter,
     "hf_space": HfSpaceAdapter,
 }
 

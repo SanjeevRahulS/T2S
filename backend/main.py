@@ -95,8 +95,6 @@ def _active_model_label() -> str:
     current = get_settings()
     if current.provider == "hf_space":
         return current.hf_space_id or "hf_space"
-    if current.provider == "fal_trellis":
-        return current.fal_model
     return current.provider
 
 
