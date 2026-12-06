@@ -73,6 +73,14 @@ def _resolve_storage_dir(raw: str | None) -> Path:
         raise
 
 
+def _clean_env(name: str, default: str = "") -> str:
+    """Return an env value with whitespace and wrapping quotes removed."""
+    value = (os.getenv(name) or default).strip()
+    while len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"', "`"):
+        value = value[1:-1].strip()
+    return value.strip("'\"` ")
+
+
 def _parse_positive_int(raw: str | None, default: int) -> int:
     if not raw or not raw.strip():
         return default
@@ -94,10 +102,10 @@ def get_settings() -> Settings:
         host=os.getenv("HOST", DEFAULT_HOST).strip() or DEFAULT_HOST,
         port=_parse_positive_int(os.getenv("PORT"), DEFAULT_PORT),
         provider=os.getenv("PROVIDER", "hf_space").strip().lower() or "hf_space",
-        hf_space_id=os.getenv("HF_SPACE_ID", "").strip(),
-        hf_token=os.getenv("HF_TOKEN", "").strip(),
-        hf_space_id_backup=os.getenv("HF_SPACE_ID_BACKUP", "").strip(),
-        hf_token_backup=os.getenv("HF_TOKEN_BACKUP", "").strip(),
+        hf_space_id=_clean_env("HF_SPACE_ID"),
+        hf_token=_clean_env("HF_TOKEN"),
+        hf_space_id_backup=_clean_env("HF_SPACE_ID_BACKUP"),
+        hf_token_backup=_clean_env("HF_TOKEN_BACKUP"),
         hf_api_name=os.getenv("HF_API_NAME", "/shape_generation").strip() or "/shape_generation",
         hf_timeout_seconds=_parse_positive_int(
             os.getenv("HF_TIMEOUT_SECONDS"),
