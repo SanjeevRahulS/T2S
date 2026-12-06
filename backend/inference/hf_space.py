@@ -37,8 +37,8 @@ logger = logging.getLogger("transform2shape.hf_space")
 
 _PLACEHOLDER_TOKENS = {
     "",
-    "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",
-    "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",
+    "your_huggingface_token_here",
+    "your_backup_huggingface_token_here",
 }
 _SLEEPING_STAGES = {"SLEEPING", "PAUSED", "STOPPED"}
 _ERROR_STAGES = {"BUILD_ERROR", "RUNTIME_ERROR", "CONFIG_ERROR", "NO_APP_FILE"}
